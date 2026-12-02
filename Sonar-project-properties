@@ -1,0 +1,9 @@
+sonar.projectKey=fomacher710-png_cptr2265-labs
+sonar.organization=fomacher710-png
+
+# Path to your source code
+sonar.sources=.
+
+# Enforce waiting for the Quality Gate result to fail the CI build
+sonar.qualitygate.wait=true
+sonar.qualitygate.timeout=300
