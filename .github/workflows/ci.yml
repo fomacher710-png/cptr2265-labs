@@ -7,9 +7,9 @@ on:
     branches: [ main ]
 
 jobs:
-  # Stage 1: Validate repository structure / lint
+  # Stage 1: Validate repository structure, lint, and check code quality
   build:
-    name: Validate Project
+    name: Validate Project & Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -20,11 +20,23 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: "pip"
 
-      - name: Verify project files
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pylint
+
+      - name: Verify repository structure
         run: |
           echo "Checking repository structure..."
           ls -la
+
+      - name: Run Pylint (Fail on High-Severity Errors)
+        run: |
+          # Fails the build only on high-severity errors (E/F categories)
+          pylint --errors-only gradebook/
 
   # Stage 2: Unit Tests (Depends on Build)
   unit-tests:
@@ -109,7 +121,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./Dockerfile   # Adjust if your Dockerfile is nested (e.g., ./lab12/starter/Dockerfile)
+          file: ./Dockerfile   # Adjust if your Dockerfile is nested
           push: true
           tags: |
             ghcr.io/fomacher710-png/cptr2265-labs:${{ github.sha }}
