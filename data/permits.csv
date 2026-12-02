@@ -1,0 +1,8 @@
+first,last,student_id,email,plate,state,make,model,type,lot,start,months
+Ana,Lopez,S1001,ana.lopez@student.mctc.edu,ABC123,mn,Honda,Civic,S,A,08/25/2026,4
+Ben,Carter,S1002,ben.carter@student.mctc.edu,XYZ789,mn,Ford,Focus,S,D,08/25/2026,2
+Grace,Kim,F2001,grace.kim@mctc.edu,MNP456,mn,Toyota,Prius,F,B,08/15/2026,12
+Luis,Ortiz,S1003,luis.ortiz@student.mctc.edu,CAR001,wi,Subaru,Outback,C,A,09/01/2026,4
+Priya,Shah,V3001,priya.shah@example.com,VIS222,ia,Kia,Soul,V,C,10/05/2026,1
+Tom,Becker,F2002,tom.becker@mctc.edu,TB2026,mn,Chevy,Bolt,F,D,11/01/2026,3
+Maya,Johnson,S1004,maya.j@student.mctc.edu,MJ4EVR,mn,Mazda,3,X,A,08/25/2026,4
