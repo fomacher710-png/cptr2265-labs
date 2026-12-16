@@ -9,7 +9,7 @@
 # Delete the hint comments for the language you are NOT using.
 
 # TODO FROM: an official base image with your runtime.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 #   Why is the final image smaller with two stages? Answer in your README.
 
