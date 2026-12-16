@@ -1,264 +1,156 @@
 name: Gradebook CI
 
-
-
 on:
-
-push:
-
-branches: [ main ]
-
-pull_request:
-
-branches: [ main ]
-
-
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
-
-# Stage 1: Validate repository structure, lint, and check code quality
-
-build:
-
-name: Validate Project & Lint
-
-runs-on: ubuntu-latest
-
-
-
-steps:
-
-name: Checkout code
-uses: actions/checkout@v4
-
-
-
-
-
-name: Set up Python
-uses: actions/setup-python@v5
-
-with:
-
-python-version: "3.10"
-
-cache: "pip"
-
-
-
-
-
-name: Install dependencies
-run: |
-
-python -m pip install --upgrade pip
-
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-pip install pylint
-
-
-
-
-
-name: Verify repository structure
-run: |
-
-echo "Checking repository structure..."
-
-ls -la
-
-
-
-
-
-name: Run Pylint (Fail on High-Severity Errors)
-run: |
-
-# Fails the build only on high-severity errors (E/F categories)
-
-pylint --errors-only gradebook/
-
-
-
-# Stage 2: Unit Tests (Depends on Build)
-
-unit-tests:
-
-name: Unit Tests
-
-needs: build
-
-runs-on: ubuntu-latest
-
-
-
-steps:
-
-name: Checkout code
-uses: actions/checkout@v4
-
-
-
-
-
-name: Set up Python
-uses: actions/setup-python@v5
-
-with:
-
-python-version: "3.10"
-
-cache: "pip"
-
-
-
-
-
-name: Install dependencies
-run: |
-
-python -m pip install --upgrade pip
-
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-pip install pytest pytest-cov
-
-
-
-
-
-name: Run unit tests with coverage
-run: |
-
-pytest --cov=gradebook --cov-report=term-missing --cov-report=html
-
-
-
-
-
-name: Upload coverage artifact
-uses: actions/upload-artifact@v4
-
-with:
-
-name: unit-coverage-report
-
-path: htmlcov/
-
-
-
-# Stage 3: Integration Tests (Depends on Build)
-
-integration-tests:
-
-name: Integration Tests
-
-needs: build
-
-runs-on: ubuntu-latest
-
-
-
-steps:
-
-name: Checkout code
-uses: actions/checkout@v4
-
-
-
-
-
-name: Set up Python
-uses: actions/setup-python@v5
-
-with:
-
-python-version: "3.10"
-
-cache: "pip"
-
-
-
-
-
-name: Install dependencies
-run: |
-
-python -m pip install --upgrade pip
-
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-pip install pytest
-
-
-
-
-
-name: Run integration tests
-run: |
-
-pytest -k "integration"
-
-
-
-# Stage 4: Build and Push Docker Image (Depends on Unit & Integration Tests)
-
-docker-image:
-
-name: Push Docker Image to GHCR
-
-needs: [unit-tests, integration-tests]
-
-if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-runs-on: ubuntu-latest
-
-permissions:
-
-contents: read
-
-packages: write # lets GITHUB_TOKEN push to ghcr.io
-
-
-
-steps:
-
-name: Checkout repository
-uses: actions/checkout@v4
-
-
-
-
-
-name: Log in to GitHub Container Registry
-uses: docker/login-action@v3
-
-with:
-
-registry: ghcr.io
-
-username: ${{ github.actor }}
-
-password: ${{ secrets.GITHUB_TOKEN }}
-
-
-
-
-
-name: Build and push Docker image
-uses: docker/build-push-action@v6
-
-with:
-
-context: .
-
-file: ./Dockerfile # Adjust if your Dockerfile is nested
-
-push: true
-
-tags: |
-
-ghcr.io/fomacher710-png/cptr2265-labs:${{ github.sha }}
-
-ghcr.io/fomacher710-png/cptr2265-labs:latest
+  # Stage 0: Dependency Vulnerability Scan
+  dependency-audit:
+    name: Dependency Vulnerability Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+
+      - name: Audit requirements.txt for known vulnerabilities
+        run: |
+          if [ -f requirements.txt ]; then
+            pip-audit -r requirements.txt
+          else
+            echo "No requirements.txt found; skipping file audit."
+          fi
+
+  # Stage 1: Validate repository structure, lint, and check code quality
+  build:
+    name: Validate Project & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pylint
+
+      - name: Verify repository structure
+        run: |
+          echo "Checking repository structure..."
+          ls -la
+
+      - name: Run Pylint (Fail on High-Severity Errors)
+        run: |
+          # Fails the build only on high-severity errors (E/F categories)
+          pylint --errors-only gradebook/
+
+  # Stage 2: Unit Tests (Depends on Build)
+  unit-tests:
+    name: Unit Tests
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pytest pytest-cov
+
+      - name: Run unit tests with coverage
+        run: |
+          pytest --cov=gradebook --cov-report=term-missing --cov-report=html
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage-report
+          path: htmlcov/
+
+  # Stage 3: Integration Tests (Depends on Build)
+  integration-tests:
+    name: Integration Tests
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pytest
+
+      - name: Run integration tests
+        run: |
+          pytest -k "integration"
+
+  # Stage 4: Build and Push Docker Image (Depends on Unit & Integration Tests)
+  docker-image:
+    name: Push Docker Image to GHCR
+    needs: [unit-tests, integration-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # lets GITHUB_TOKEN push to ghcr.io
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile   # Adjust if your Dockerfile is nested
+          push: true
+          tags: |
+            ghcr.io/fomacher710-png/cptr2265-labs:${{ github.sha }}
+            ghcr.io/fomacher710-png/cptr2265-labs:latest
